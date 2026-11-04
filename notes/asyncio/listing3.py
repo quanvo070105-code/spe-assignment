@@ -1,3 +1,4 @@
+import asyncio
 # 1. Producer function (acts as the promise manager)
 async def async_worker(future_obj: asyncio.Future):
     future_obj.set_result("Worker output")
@@ -13,7 +14,11 @@ async def main():
     asyncio.create_task(async_worker(my_future))
 
     # ’await’ pauses execution until ‘my_future.set_result()‘ is called
-    await my_future
+    result = await my_future
+    
+    print(result)  # Output: Worker output
+    
+    
 
 if __name__ == "__main__":
     asyncio.run(main())

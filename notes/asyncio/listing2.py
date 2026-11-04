@@ -1,13 +1,19 @@
-async def operation(...):
-   # TODO: Implement the operation body.
+import asyncio
+
+
+async def operation(event_id, delay):
+    
+    await asyncio.sleep(delay)
+    return f"Event {event_id} processed after {delay} seconds"
+   
 
 # 2a. Define the main coroutine to orchestrate execution:
-async def main(...):
+async def main():
    # asyncio.gather runs multiple coroutines concurrently
    # in a default TaskGroup
    results = await asyncio.gather(
-       operation(),
-       operation(),
+       operation(1, 2),
+       operation(2, 3),
    )
 
 # 2b. Define the main coroutine for structured concurrency
@@ -42,3 +48,11 @@ if __name__ == "__main__":
        main()]
    ):
        result = await routine
+
+
+# asyncio.run(main())	Cách chuẩn để khởi động: tạo event loop, chạy main, rồi đóng loop
+# asyncio.gather(...)	Chạy nhiều việc, chờ tất cả xong, trả kết quả theo thứ tự đưa vào
+# asyncio.TaskGroup	    Nhóm task có quản lý chặt (3.11+). Một task lỗi thì các task còn lại bị hủy
+# asyncio.as_completed(...)	Cho kết quả theo thứ tự ai xong trước
+# asyncio.Runner	Giữ một event loop để chạy nhiều lần, thay vì mở/đóng mỗi lần (3.11+)
+# new_event_loop()	Tự tạo và tự quản lý event loop

@@ -1,0 +1,8 @@
+Python: 3.12.14
+coProcess input: logical_coProcess(1).py
+coProcess SHA256: 02b0b1534e693a6f2c732ad2c4655e03ec2f4a26fe2c599b050d841323a7f30f
+coProcess modified: no
+Runtime scheduler monkey-patch: no
+LadderQueue prerequisite: int(timestamp // self.bucket_width), no modulo
+Validation: 6 boundary tests passed; 4 workloads completed.
+Scope: API API measurement paths, not full framework certification.

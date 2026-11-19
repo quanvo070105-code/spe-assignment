@@ -2,7 +2,7 @@ import random
 from typing import Any, List, Optional
 
 from bkitevsim.core.event import Event
-from bkitevsim.core.logical_coProcess import BkSysCoLogicalProcess
+from bkitevsim.core.managed_colp import ManagedCoLP
 from queueing.queue_config import QueueConfig
 
 
@@ -16,7 +16,7 @@ class Worker: # INTEGRATION — Dev 3: `current_request` is temporarily Any. Agr
         self.service_start_time: Optional[float] = None
         self.service_completion_time: Optional[float] = None
         
-class QueueNodeLP(BkSysCoLogicalProcess):
+class QueueNodeLP(ManagedCoLP):
     
     # INTEGRATION — Dev 3: confirm that incoming events use exactly `ARRIVAL` and
     # that their payload is the Request object itself (handle_event passes payload
@@ -146,7 +146,8 @@ class QueueNodeLP(BkSysCoLogicalProcess):
     def handle_event(self, event: Event) -> None:
         if event.event_type == self.ARRIVAL_EVENT:
             self.set_local_virt_time(event.timestamp)
-            self.handle_arrival(event.payload)
+            request = self.unwrap_payload(event)
+            self.handle_arrival(request)
         elif event.event_type == self.SERVICE_COMPLETION_EVENT:
             self.set_local_virt_time(event.timestamp)
             self.handle_completion(event.payload)
@@ -232,16 +233,19 @@ class QueueNodeLP(BkSysCoLogicalProcess):
     def handle_completion(self, payload: dict) -> None:
         worker_id = payload["worker_id"]
         request = payload["request"]
-
+        completed_worker = None
+        
         if worker_id is None:
             self.active_requests.remove(request)
         else:
-            worker = self.workers[worker_id]
-            worker.busy = False
-            worker.current_request = None
-            worker.service_start_time = None
-            worker.service_completion_time = None
-            self.start_new_request_service_in_queue(worker)
-
+            completed_worker = self.workers[worker_id]
+            completed_worker.busy = False
+            completed_worker.current_request = None
+            completed_worker.service_start_time = None
+            completed_worker.service_completion_time = None
+           
         self._record_service("SERVICE_DONE", request)
         self._notify_network("NODE_DONE", request)
+        
+        if completed_worker is not None:
+            self.start_new_request_service_in_queue(completed_worker)

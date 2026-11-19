@@ -1,0 +1,3 @@
+seed=42
+duration=1000.0
+drain=100

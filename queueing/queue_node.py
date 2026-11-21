@@ -1,5 +1,6 @@
 import random
-from typing import Any, List, Optional
+from collections import deque
+from typing import Any, List, Optional, Deque
 
 from bkitevsim.core.event import Event
 from bkitevsim.core.managed_colp import ManagedCoLP
@@ -35,7 +36,7 @@ class QueueNodeLP(ManagedCoLP):
         super().__init__(lp_id)
         
         self.workers: List[Worker] = []
-        self.current_waiting_queue: List[Any] = []
+        self.current_waiting_queue: Deque[Any] = deque()  # Queue for waiting requests
         
         self.queue_config = queue_config
         self.network_id = network_id
@@ -202,7 +203,7 @@ class QueueNodeLP(ManagedCoLP):
         if not self.current_waiting_queue:
             return None
         
-        next_request = self.current_waiting_queue.pop(0)
+        next_request = self.current_waiting_queue.popleft()
         
         self.start_service(worker, next_request)
         

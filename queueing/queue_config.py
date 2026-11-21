@@ -1,4 +1,5 @@
 from typing import Optional
+import math
 
 class QueueConfig:
     VALID_MODELS = [
@@ -20,7 +21,7 @@ class QueueConfig:
         if model_type not in self.VALID_MODELS: 
             raise ValueError(f"Invalid model type: {model_type}. Valid models are: {', '.join(self.VALID_MODELS)}")
         
-        if mu <= 0:
+        if (isinstance(mu,bool) or not isinstance(mu, (int,float)) or not math.isfinite(mu) or mu <= 0):
              raise ValueError("Service rate (mu) must be greater than 0.")
          
         if model_type == "M/M/∞":

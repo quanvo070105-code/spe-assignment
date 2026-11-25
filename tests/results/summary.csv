@@ -1,5 +1,0 @@
-case,generated,completed,rejected,dropped,mean_response,throughput,loss
-light,951,944,5,2,3.2258,0.943,0.0074
-baseline,1570,1427,78,65,4.5362,1.423,0.0911
-high_load,1850,1535,189,126,5.1288,1.529,0.1703
-db_bias,1570,1255,78,237,5.0041,1.253,0.2006

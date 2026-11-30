@@ -120,6 +120,7 @@ class ArrivalClientLP(ManagedCoLP):
             for request_id, arrival_time in enumerate(self.arrivals, 1):
                 await self.wait_until(arrival_time)
                 self.spawn_task(self._submit(request_id))
+                await asyncio.sleep(0)
         else:
             request_id = 0
             while True:

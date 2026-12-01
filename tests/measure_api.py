@@ -38,9 +38,9 @@ def run_model(rate, p_db, duration, seed=42, drain=100,
             or any(not math.isfinite(t) or not 0 <= t < duration for t in arrivals)):
         raise ValueError("Scripted arrivals must be ordered and inside [0,duration)")
     if configs is None:
-        configs = {3: QueueConfig("M/M/c/K", 2, 8, 1.0),
-                   4: QueueConfig("M/M/1/K", 1, 8, 1.0),
-                   5: QueueConfig("M/M/1/K", 1, 8, 1.0)}
+        configs = {3: QueueConfig("M/M/c/K", 2, 6, 1.0),
+                   4: QueueConfig("M/M/1/K", 1, 6, 1.0),
+                   5: QueueConfig("M/M/1/K", 1, 6, 1.0)}
     loop = BkSysCoEventLoop(end_time=duration + drain)
     client = MeasuredClient(1, rate, duration, random.Random(stream_seed(seed, "arrival")), arrivals)
     network = ApiNetworkLP(2, p_db, random.Random(stream_seed(seed, "routing")))

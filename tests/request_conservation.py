@@ -115,6 +115,7 @@ class RequestConservationTests(unittest.TestCase):
         counts = Counter(network.terminal.values())
         outstanding = len(snapshots[-1][2])
 
+        print("\n")
         print("Arrival rate   : 1.60")
         print("DB probability : 0.50")
         print("Workers        : (2, 1, 1)")

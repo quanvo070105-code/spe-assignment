@@ -35,6 +35,6 @@ if __name__ == '__main__':
         ('M/M/∞', None, 0),
         ('M/M/n/n', 2, 0),
         ('M/M/c', 2, None),
-        ('M/M/c/K', 2, 5),
+        ('M/M/c/K', 2, 6),
     ]:
         check_one(*args)

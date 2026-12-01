@@ -1,5 +1,6 @@
-case,generated,completed,rejected,dropped,mean_response,throughput,loss
-light,951,944,5,2,3.2258,0.943,0.0074
-baseline,1570,1427,78,65,4.5362,1.423,0.0911
-high_load,1850,1535,189,126,5.1288,1.529,0.1703
-db_bias,1570,1255,78,237,5.0041,1.253,0.2006
+case,rate,p_db,replications,mean_response,mean_response_runs,throughput,throughput_runs,loss,loss_runs,response_ok,throughput_ok,loss_ok
+light,1.0,0.5,10,3.304991321,10,0.9833,10,0.008276836,10,True,True,True
+baseline,1.6,0.5,10,4.895993966,10,1.4605,10,0.077846609,10,False,True,False
+high_load,1.9,0.5,10,5.65562583,10,1.594,10,0.149861069,10,False,False,False
+notification_bias,1.6,0.25,10,5.66821361,10,1.2978,10,0.179835833,10,False,False,False
+db_bias,1.6,0.75,10,5.658937304,10,1.3022,10,0.177139998,10,False,False,False

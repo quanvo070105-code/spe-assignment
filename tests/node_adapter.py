@@ -1,6 +1,4 @@
-"""Connect the existing Dev2 QueueNode to Dev3 events and record service starts.
-Admission, FCFS ordering, and worker scheduling remain in the Dev2 base class.
-"""
+"""Connect the QueueNode to events and record service starts"""
 import asyncio
 from network.api_network import ArrivalClientLP
 from bkitevsim.core.event import Event
@@ -39,13 +37,10 @@ class MeasuredNode(QueueNodeLP):
         ))
 
     async def coroutine_run(self):
-        # Queue transitions use DES events; no periodic polling is needed.
         await self.wait_until(self._event_loop.end_time)
 
 
 class MeasuredClient(ArrivalClientLP):
-    """Yield after spawning a scripted arrival before requesting a later time."""
-
     async def coroutine_run(self):
         if self.arrivals is None:
             await super().coroutine_run()
@@ -53,7 +48,6 @@ class MeasuredClient(ArrivalClientLP):
         for request_id, arrival_time in enumerate(self.arrivals, 1):
             await self.wait_until(arrival_time)
             self.spawn_task(self._submit(request_id))
-            # Yield an asyncio turn; this does not advance simulation time.
             await asyncio.sleep(0)
         if self._child_tasks:
             await asyncio.gather(*list(self._child_tasks))

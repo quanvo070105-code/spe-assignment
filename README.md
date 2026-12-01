@@ -8,31 +8,48 @@
 
 BkitEvsim is a simulation framework designed for system performance evaluation and simulation. Built for HCMC University of Technology (VNU-HCM) Course CO3007, this framework provides both synchronous and coroutine-based simulation capabilities with multiple dispatcher options.
 
-### Build Targets
+### Run
+
+Run these commands from the project root:
+
 ```bash
-# Build and run all examples
-make examples
+# Run the API network
+python run_network.py
 
-# Run coroutine network simulation
-make examples-coro
+# Set parameters and save the trace to CSV
+python run_network.py --arrival-rate 1.6 --p-db 0.5 --stop-time 100 --end-time 200 --seed 42 --trace trace.csv
 
-# Run distributed sequential dispatcher app
-make examples-distributed
+# Run the coroutine network example
+python -m scenarios.coroutine_network_sim
 
-# Run simple synchronous app (no asyncio)
-make examples-sync
+# Run the distributed example
+python -m apps.distributed_sequential_app
+
+# Run the synchronous example
+python -m apps.synchronous_sequential_app
 ```
 
-### Individual Example Commands
+### Tests
+
 ```bash
-# Network simulation (coroutine-based)
-python3 -m scenarios.coroutine_network_sim
+# Test all 6 queue models
+python -X utf8 test_queue_models.py
 
-# Distributed sequential dispatcher (coroutine)
-python3 -m apps.distributed_sequential_app
+# Check request conservation
+python -m unittest discover -s tests -p request_conservation.py -v
+```
 
-# Synchronous sequential dispatcher (sync)
-python3 -m apps.synchronous_sequential_app
+### Results and plots
+
+```bash
+# Install the plotting library
+python -m pip install matplotlib
+
+# Run 5 cases, 10 times each; save CSV and PNG files to tests/results/
+python -m tests.measure_api --replications 10 --duration 1000 --drain 100 --seed 42
+
+# Draw plots from saved CSV files
+python -m tests.plot
 ```
 
 ## Usage Examples

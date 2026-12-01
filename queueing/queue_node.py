@@ -1,8 +1,9 @@
 import random
-from typing import Any, List, Optional
+from collections import deque
+from typing import Any, List, Optional, Deque
 
 from bkitevsim.core.event import Event
-from bkitevsim.core.logical_coProcess import BkSysCoLogicalProcess
+from bkitevsim.core.managed_colp import ManagedCoLP
 from queueing.queue_config import QueueConfig
 
 
@@ -16,7 +17,7 @@ class Worker: # INTEGRATION — Dev 3: `current_request` is temporarily Any. Agr
         self.service_start_time: Optional[float] = None
         self.service_completion_time: Optional[float] = None
         
-class QueueNodeLP(BkSysCoLogicalProcess):
+class QueueNodeLP(ManagedCoLP):
     
     # INTEGRATION — Dev 3: confirm that incoming events use exactly `ARRIVAL` and
     # that their payload is the Request object itself (handle_event passes payload
@@ -30,14 +31,17 @@ class QueueNodeLP(BkSysCoLogicalProcess):
     
     COROUTINE_TIME_STEP = 0.1
 
-    def __init__(self, lp_id: int, queue_config: QueueConfig):
+    def __init__(self, lp_id: int, queue_config: QueueConfig, network_id=None, rng=None):
         
         super().__init__(lp_id)
         
         self.workers: List[Worker] = []
-        self.current_waiting_queue: List[Any] = []
+        self.current_waiting_queue: Deque[Any] = deque()  # Queue for waiting requests
         
         self.queue_config = queue_config
+        self.network_id = network_id
+        self.rng = rng or random.Random()
+        self.service_records = []
         
         if queue_config.c is not None:
             for i in range(queue_config.c):
@@ -89,6 +93,7 @@ class QueueNodeLP(BkSysCoLogicalProcess):
         completion_time = start_service_time + service_duration
         
         self.active_requests.append(request)
+        self._record_service("SERVICE_START", request)
         
         self._schedule_service_completion(completion_time = completion_time,
                                         worker_id = None, request = request)
@@ -136,12 +141,14 @@ class QueueNodeLP(BkSysCoLogicalProcess):
         
         outcome = self.REJECTED
         self.record_admission(request, outcome)
+        self._notify_network("NODE_BLOCKED", request)
         return outcome
     
     def handle_event(self, event: Event) -> None:
         if event.event_type == self.ARRIVAL_EVENT:
             self.set_local_virt_time(event.timestamp)
-            self.handle_arrival(event.payload)
+            request = self.unwrap_payload(event)
+            self.handle_arrival(request)
         elif event.event_type == self.SERVICE_COMPLETION_EVENT:
             self.set_local_virt_time(event.timestamp)
             self.handle_completion(event.payload)
@@ -149,7 +156,7 @@ class QueueNodeLP(BkSysCoLogicalProcess):
             super().handle_event(event)
             
     def _sample_service_time(self) -> float:
-        return random.expovariate(self.queue_config.mu) 
+        return self.rng.expovariate(self.queue_config.mu) 
     
     # INTEGRATION — Dev 3: agree the request identifier and completion notification
     # contract. The payload below is only for this QueueNode's own completion event.
@@ -177,6 +184,7 @@ class QueueNodeLP(BkSysCoLogicalProcess):
         service_duration = self._sample_service_time()
         completion_time = start_service_time + service_duration
         
+        self._record_service("SERVICE_START", request)
         worker.busy = True
         worker.current_request = request
         worker.service_start_time = start_service_time
@@ -195,46 +203,50 @@ class QueueNodeLP(BkSysCoLogicalProcess):
         if not self.current_waiting_queue:
             return None
         
-        next_request = self.current_waiting_queue.pop(0)
+        next_request = self.current_waiting_queue.popleft()
         
         self.start_service(worker, next_request)
         
         return next_request
     
     async def coroutine_run(self) -> None:
-        
-        if self._event_loop is None:
-            raise RuntimeError("Event loop is not set. Please set the event loop before running the coroutine.")
-        
-        end_time = self._event_loop.end_time
-        
-        if end_time == float("inf"):
-            raise ValueError("End time cannot be infinity for coroutine_run.")
-        
-        while (self._event_loop.current_time < end_time):
-            remaining_time = end_time - self._event_loop.current_time
-            time_step = min(self.COROUTINE_TIME_STEP, remaining_time)
-            
-            await self.advance_time(time_step)
-    
-    # INTEGRATION — Dev 3: after this node finishes a request, agree how the result
-    # is reported outward so the API network can route Processing -> DB/Notification
-    # and determine the final Completed/Rejected/Dropped outcome.
-    # INTEGRATION — Dev 4: completion/service-time records are not yet appended here.        
+        await self.wait_until(self._event_loop.end_time)
+
+    def _record_service(self, kind: str, request: Any) -> None:
+        self.service_records.append({
+            "timestamp": self.get_local_virt_time(),
+            "node_id": self.lp_id,
+            "request_id": request.request_id,
+            "event_type": kind,
+        })
+
+    def _notify_network(self, event_type: str, request: Any) -> None:
+        if self.network_id is None:
+            return
+        self.send_event(Event(
+            timestamp=self.get_local_virt_time(),
+            sender_id=self.lp_id,
+            receiver_id=self.network_id,
+            event_type=event_type,
+            payload={"request_id": request.request_id},
+        ))
+
     def handle_completion(self, payload: dict) -> None:
-        worker_id = payload.get("worker_id")
-        request = payload.get("request")
+        worker_id = payload["worker_id"]
+        request = payload["request"]
+        completed_worker = None
         
         if worker_id is None:
-            if request in self.active_requests:
-                self.active_requests.remove(request)
-            return
+            self.active_requests.remove(request)
+        else:
+            completed_worker = self.workers[worker_id]
+            completed_worker.busy = False
+            completed_worker.current_request = None
+            completed_worker.service_start_time = None
+            completed_worker.service_completion_time = None
+           
+        self._record_service("SERVICE_DONE", request)
+        self._notify_network("NODE_DONE", request)
         
-        worker = self.workers[worker_id]
-        worker.busy = False
-        worker.current_request = None
-        worker.service_start_time = None
-        worker.service_completion_time = None
-        
-        self.start_new_request_service_in_queue(worker)
-        
+        if completed_worker is not None:
+            self.start_new_request_service_in_queue(completed_worker)

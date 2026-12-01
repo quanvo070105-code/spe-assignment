@@ -1,6 +1,0 @@
-case,rate,p_db,replications,mean_response,mean_response_runs,throughput,throughput_runs,loss,loss_runs,response_ok,throughput_ok,loss_ok
-light,1.0,0.5,10,3.235347009,10,0.9769,10,0.015324193,10,True,True,True
-baseline,1.6,0.5,10,4.491804492,10,1.4244,10,0.102056055,10,False,False,False
-high_load,1.9,0.5,10,5.070249777,10,1.55,10,0.173909364,10,False,False,False
-notification_bias,1.6,0.25,10,5.05076635,10,1.2692,10,0.198926635,10,False,False,False
-db_bias,1.6,0.75,10,5.014492037,10,1.2793,10,0.193198094,10,False,False,False

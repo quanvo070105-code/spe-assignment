@@ -83,15 +83,18 @@ class ApiNetworkLP(ManagedCoLP):
         if kind == "NODE_BLOCKED":
             outcome = "Rejected" if event.sender_id == PROCESSING else "Dropped"
             self._finish(request_id, outcome)
-        elif kind == "NODE_DONE":
+            return
+
+        if kind == "NODE_DONE":
             self._log(request_id, "NODE_DONE", event.sender_id)
             if event.sender_id == PROCESSING:
                 branch = DATABASE if self.rng.random() < self.p_db else NOTIFICATION
                 self._route(self.requests[request_id][0], branch)
-            else:
-                self._finish(request_id, "Completed")
-        else:
-            raise ValueError(f"Unexpected network event: {kind}")
+                return
+            self._finish(request_id, "Completed")
+            return
+
+        raise ValueError(f"Unexpected network event: {kind}")
 
 
 class ArrivalClientLP(ManagedCoLP):
@@ -134,18 +137,11 @@ class ArrivalClientLP(ManagedCoLP):
             await asyncio.gather(*list(self._child_tasks))
 
 
-def build_network(arrival_rate=1.6, p_db=0.5, stop_time=100.0,
-                  end_time=200.0, seed=42, arrivals=None,
-                  queue_configs=None):
-    if not 0 <= p_db <= 1:
-        raise ValueError("p_db must be in [0,1]")
-    if arrival_rate <= 0 or stop_time <= 0 or end_time <= stop_time:
-        raise ValueError("Invalid rate or simulation time")
-
+def build_network(arrival_rate=1.6, p_db=0.5, stop_time=100.0, end_time=200.0, seed=42, arrivals=None, queue_configs=None):
     default_configs = {
-        PROCESSING: QueueConfig("M/M/c/K", 2, 5, 1.0),
-        DATABASE: QueueConfig("M/M/1/K", 1, 5, 1.0),
-        NOTIFICATION: QueueConfig("M/M/1/K", 1, 5, 1.0),
+        PROCESSING: QueueConfig("M/M/c/K", 2, 6, 1.0),
+        DATABASE: QueueConfig("M/M/1/K", 1, 6, 1.0),
+        NOTIFICATION: QueueConfig("M/M/1/K", 1, 6, 1.0),
     }
     configs = default_configs if queue_configs is None else queue_configs
     loop = BkSysCoEventLoop(end_time=end_time)

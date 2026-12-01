@@ -8,16 +8,22 @@
 
 BkitEvsim is a simulation framework designed for system performance evaluation and simulation. Built for HCMC University of Technology (VNU-HCM) Course CO3007, this framework provides both synchronous and coroutine-based simulation capabilities with multiple dispatcher options.
 
-### Run
+### Setup
 
-Run these commands from the project root:
+
+```bash
+# Needed for results and plots
+python -m pip install matplotlib
+```
+
+### Run simulations
 
 ```bash
 # Run the API network
-python run_network.py
+python -m network.api_network
 
 # Set parameters and save the trace to CSV
-python run_network.py --arrival-rate 1.6 --p-db 0.5 --stop-time 100 --end-time 200 --seed 42 --trace trace.csv
+python -m network.api_network --arrival-rate 1.6 --p-db 0.5 --stop-time 100 --end-time 200 --seed 42 --trace trace.csv
 
 # Run the coroutine network example
 python -m scenarios.coroutine_network_sim
@@ -32,24 +38,50 @@ python -m apps.synchronous_sequential_app
 ### Tests
 
 ```bash
-# Test all 6 queue models
+# Run all tests (all three commands)
+python -X utf8 -m unittest discover -s tests -p "test_*.py" -v
+python -X utf8 -m unittest discover -s tests -p request_conservation.py -v
 python -X utf8 test_queue_models.py
+```
 
-# Check request conservation
-python -m unittest discover -s tests -p request_conservation.py -v
+Run one test file:
+
+```bash
+# tests/test_queue_config.py: queue settings and validation
+python -X utf8 -m unittest discover -s tests -p test_queue_config.py -v
+
+# tests/test_queue_node.py: queue logic and event handling
+python -X utf8 -m unittest discover -s tests -p test_queue_node.py -v
+
+# tests/request_conservation.py: request conservation
+python -X utf8 -m unittest discover -s tests -p request_conservation.py -v
+
+# test_queue_models.py: all 6 queue models
+python -X utf8 test_queue_models.py
 ```
 
 ### Results and plots
 
 ```bash
-# Install the plotting library
-python -m pip install matplotlib
+# Run with default settings
+python -m tests.measure_api
+
+# Run all 5 cases with seed 42 and duration 1000
+python -m tests.measure_api --seed 42 --duration 1000
 
 # Run 5 cases, 10 times each; save CSV and PNG files to tests/results/
 python -m tests.measure_api --replications 10 --duration 1000 --drain 100 --seed 42
 
 # Draw plots from saved CSV files
 python -m tests.plot
+
+# Choose the folder containing summary.csv
+python -m tests.plot --results tests/results
+
+# Show command options
+python -m network.api_network --help
+python -m tests.measure_api --help
+python -m tests.plot --help
 ```
 
 ## Usage Examples

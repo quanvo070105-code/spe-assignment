@@ -37,7 +37,6 @@ class MeasuredNode(QueueNodeLP):
         ))
 
     async def coroutine_run(self):
-        # Queue transitions use DES events; no periodic polling is needed.
         await self.wait_until(self._event_loop.end_time)
 
 
